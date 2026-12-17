@@ -129,11 +129,10 @@
             <th>单件重(kg)</th>
             <th>数量</th>
             <th>总量(kg)</th>
-            <th>拿货价¥</th>
-            <th>拿货价$</th>
+            <th>拿货价¥/件<br><span class="mini">输入</span></th>
+            <th>拿货价$<br><span class="mini">自动</span></th>
             <th>售价$/件<br><span class="mini">输入</span></th>
             <th>运费$/件</th>
-            <th>手续费$/件</th>
             <th>利润$/件</th>
             <th>利润率</th>
             <th>目标<br>利润率</th>
@@ -188,14 +187,14 @@
 const DEFAULTS = {
   settings: { exchangeRate: 7.2, customerType: "retail", channelId: "c1" },
   products: [
-    { id:"p1", name:"橄榄球", weightKg:0.4,  costRMB:0 },
-    { id:"p2", name:"篮球",   weightKg:0.3,  costRMB:0 },
-    { id:"p3", name:"棒球",   weightKg:0.4,  costRMB:0 },
-    { id:"p4", name:"帽子",   weightKg:0.15, costRMB:0 },
-    { id:"p5", name:"毛线帽", weightKg:0.2,  costRMB:0 },
-    { id:"p6", name:"卫衣",   weightKg:0.5,  costRMB:0 },
-    { id:"p7", name:"冰球",   weightKg:0.5,  costRMB:0 },
-    { id:"p8", name:"非常规", weightKg:0.5,  costRMB:0 }
+    { id:"p1", name:"橄榄球", weightKg:0.4 },
+    { id:"p2", name:"篮球",   weightKg:0.3 },
+    { id:"p3", name:"棒球",   weightKg:0.4 },
+    { id:"p4", name:"帽子",   weightKg:0.15 },
+    { id:"p5", name:"毛线帽", weightKg:0.2 },
+    { id:"p6", name:"卫衣",   weightKg:0.5 },
+    { id:"p7", name:"冰球",   weightKg:0.5 },
+    { id:"p8", name:"非常规", weightKg:0.5 }
   ],
   channels: [
     { id:"c1", name:"美国USPS小包T11", productType:"普货球衣",
