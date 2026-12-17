@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>国际贸易报价 & 利润核算器</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#ffffff; --line:#e5eaf1; --head:#1f2d3d;
+    --accent:#2563eb; --accent-soft:#eef3ff;
+    --ok:#16a34a; --ok-soft:#e9f8ef;
+    --bad:#dc2626; --bad-soft:#fdecec;
+    --muted:#64748b; --warn:#b45309;
+    --in:#fffaf0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:#0f172a;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Arial,sans-serif;
+    font-size:13.5px;line-height:1.5;}
+  header{background:var(--head);color:#fff;padding:14px 18px}
+  header h1{margin:0;font-size:18px;font-weight:600;letter-spacing:.5px}
+  header p{margin:4px 0 0;font-size:12px;color:#9fb0c6}
+  main{padding:14px;max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;
+    box-shadow:0 1px 2px rgba(15,23,42,.04);overflow:hidden}
+  .card > h2{margin:0;padding:10px 14px;font-size:14px;font-weight:600;
+    background:#f8fafc;border-bottom:1px solid var(--line);color:var(--head);
+    display:flex;align-items:center;gap:8px;justify-content:space-between}
+  .card .body{padding:12px 14px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end}
+  .field{display:flex;flex-direction:column;gap:3px}
+  .field label{font-size:11.5px;color:var(--muted);font-weight:600}
+  .field input,.field select{padding:6px 8px;border:1px solid var(--line);border-radius:7px;
+    font-size:13px;background:#fff;min-width:96px}
+  .btn{padding:8px 13px;border:1px solid var(--accent);border-radius:8px;background:var(--accent);
+    color:#fff;font-size:13px;cursor:pointer;font-weight:600;white-space:nowrap}
+  .btn.ghost{background:#fff;color:var(--accent)}
+  .btn.gray{background:#fff;color:#334155;border-color:var(--line)}
+  .btn:hover{filter:brightness(1.03)}
+  table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+  th,td{border:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}
+  th,td:first-child{text-align:left}
+  thead th{background:#f1f5f9;color:var(--head);font-weight:600;font-size:12px;position:sticky;top:0}
+  td input{padding:4px 6px;border:1px solid var(--line);border-radius:6px;width:78px;text-align:right;
+    font-size:13px;background:var(--in);font-variant-numeric:tabular-nums}
+  td input.small{width:64px}
+  .tablewrap{overflow:auto;border-radius:8px}
+  .muted{color:var(--muted)}
+  .rowzero{background:#fbfcfe;color:#9aa7b6}
+  .status-ok{color:var(--ok);font-weight:700}
+  .status-bad{color:var(--bad);font-weight:700}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+  .pill.ok{background:var(--ok-soft);color:var(--ok)}
+  .pill.bad{background:var(--bad-soft);color:var(--bad)}
+  .pill.gray{background:#eef2f7;color:var(--muted)}
+  .totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .stat{border:1px solid var(--line);border-radius:9px;padding:9px 12px;background:#fbfcfe}
+  .stat .k{font-size:11.5px;color:var(--muted);font-weight:600}
+  .stat .v{font-size:19px;font-weight:700;margin-top:2px}
+  .stat .v small{font-size:12px;font-weight:500;color:var(--muted)}
+  .note{font-size:12px;color:var(--muted);margin:6px 0 0}
+  .note.warn{color:var(--warn);font-weight:600}
+  .tabs{display:flex;gap:6px;padding:10px 14px 0;background:#f8fafc;border-bottom:1px solid var(--line)}
+  .tab{padding:6px 14px;border:1px solid var(--line);border-bottom:none;border-radius:8px 8px 0 0;
+    background:#fff;cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)}
+  .tab.active{color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
+  .panel{display:none;padding:12px 14px}
+  .panel.active{display:block}
+  .mini{font-size:11.5px;color:var(--muted)}
+  .mini input{width:66px}
+  .chan{border:1px solid var(--line);border-radius:9px;padding:10px;margin-bottom:10px;background:#fbfcfe}
+  .chan .row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-bottom:8px}
+  .foot{padding:12px 16px;font-size:12px;color:var(--muted);background:#f8fafc;border-top:1px solid var(--line)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:2px 10px;font-size:11.5px;font-weight:600}
+  @media print{
+    header,.toolbar,#config-card,.no-print{display:none !important}
+    body{background:#fff} main{padding:0;max-width:none}
+    .card{box-shadow:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>国际贸易报价 & 利润核算器</h1>
+  <p>输入品类与数量 · 按美区物流规则自动算运费 · 分摊到每个品类核算利润率 · 支持散户/批发与重量段</p>
+</header>
+
+<main>
+  <!-- 报价工具条 -->
+  <section class="card no-print">
+    <h2>报价设置</h2>
+    <div class="body">
+      <div class="toolbar">
+        <div class="field">
+          <label>客户类型</label>
+          <select id="customerType">
+            <option value="retail">散户</option>
+            <option value="wholesale">批发</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>物流渠道</label>
+          <select id="channelSel"></select>
+        </div>
+        <div class="field">
+          <label>汇率 USD/CNY</label>
+          <input id="exchangeRate" type="number" step="0.01" min="0">
+        </div>
+        <button class="btn" id="btnReverse">按目标利润率生成售价</button>
+        <button class="btn ghost" id="btnClear">清空数量/售价</button>
+        <button class="btn gray" id="btnExport">导出配置</button>
+        <button class="btn gray" id="btnImport">导入配置</button>
+        <input id="fileInput" type="file" accept=".json" hidden>
+        <button class="btn gray" id="btnPrint">打印报价单</button>
+        <button class="btn gray" id="btnReset">恢复默认</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 明细 -->
+  <section class="card">
+    <h2>报价明细 <span class="mini" id="detailHint"></span></h2>
+    <div class="tablewrap">
+      <table id="orderTable">
+        <thead>
+          <tr>
+            <th>品类</th>
+            <th>单件重(kg)</th>
+            <th>数量</th>
+            <th>总量(kg)</th>
+            <th>拿货价¥</th>
+            <th>拿货价$</th>
+            <th>售价$/件<br><span class="mini">输入</span></th>
+            <th>运费$/件</th>
+            <th>手续费$/件</th>
+            <th>利润$/件</th>
+            <th>利润率</th>
+            <th>目标<br>利润率</th>
+            <th>状态</th>
+          </tr>
+        </thead>
+        <tbody id="orderBody"></tbody>
+      </table>
+    </div>
+    <div class="foot" id="shipInfo"></div>
+  </section>
+
+  <!-- 汇总 -->
+  <section class="card">
+    <h2>整票汇总</h2>
+    <div class="body">
+      <div class="totals" id="totals"></div>
+      <div class="note" id="totalNote"></div>
+    </div>
+  </section>
+
+  <!-- 规则配置 -->
+  <section class="card" id="config-card">
+    <h2>规则配置（改完自动保存到本机，可导出分发给业务员）</h2>
+    <div class="tabs">
+      <div class="tab active" data-tab="products">产品库</div>
+      <div class="tab" data-tab="channels">运费规则</div>
+      <div class="tab" data-tab="margins">毛利规则</div>
+    </div>
+    <div class="panel active" id="panel-products"></div>
+    <div class="panel" id="panel-channels"></div>
+    <div class="panel" id="panel-margins"></div>
+  </section>
+
+  <section class="card no-print">
+    <div class="body">
+      <div class="chips">
+        <span class="chip">分摊方式：品类重量占比</span>
+        <span class="chip">运费=总重量×单价+挂号费</span>
+        <span class="chip">目标毛利率匹配：客户类型+品类+整票重量段</span>
+        <span class="chip">售价为单件美元价</span>
+      </div>
+      <p class="note">说明：运费按整票总重量命中区间计算，再按各品类重量占比分摊到单件，用于逐品类利润率核算。规则（渠道/分档/挂号费/毛利率）均可修改并导出，随美区物流规则变动更新即可。数据保存在浏览器本机，点“导出配置”可备份或分发给其他业务员。</p>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+
+/* ---------------- 默认数据 ---------------- */
+const DEFAULTS = {
+  settings: { exchangeRate: 7.2, customerType: "retail", channelId: "c1" },
+  products: [
+    { id:"p1", name:"橄榄球", weightKg:0.4,  costRMB:0 },
+    { id:"p2", name:"篮球",   weightKg:0.3,  costRMB:0 },
+    { id:"p3", name:"棒球",   weightKg:0.4,  costRMB:0 },
+    { id:"p4", name:"帽子",   weightKg:0.15, costRMB:0 },
+    { id:"p5", name:"毛线帽", weightKg:0.2,  costRMB:0 },
+    { id:"p6", name:"卫衣",   weightKg:0.5,  costRMB:0 },
+    { id:"p7", name:"冰球",   weightKg:0.5,  costRMB:0 },
+    { id:"p8", name:"非常规", weightKg:0.5,  costRMB:0 }
+  ],
+  channels: [
+    { id:"c1", name:"美国USPS小包T11", productType:"普货球衣",
+      tiers:[
+        { min:0.05,  max:0.2,   rate:113, reg:35 },
+        { min:0.201, max:0.45,  rate:113, reg:30 },
+        { min:0.451, max:0.7,   rate:113, reg:30 },
+        { min:0.701, max:1,     rate:113, reg:25 },
+        { min:1.001, max:3,     rate:113, reg:25 }
+      ]
+    }
+  ],
+  /* category: "*" 表示全部品类；
+     minW/maxW 为该规则适用的“整票总重量(kg)”区间，maxW 为 Infinity 表示无上限 */
+  marginRules: [
+    { customerType:"retail",    category:"*",    minW:0, maxW:Infinity, margin:40 },
+    { customerType:"retail",    category:"帽子", minW:0, maxW:Infinity, margin:45 },
+    { customerType:"wholesale", category:"*",    minW:0, maxW:1,        margin:30 },
+    { customerType:"wholesale", category:"*",    minW:1, maxW:5,        margin:25 },
+    { customerType:"wholesale", category:"*",    minW:5, maxW:Infinity, margin:20 }
+  ],
+  order: {} // productId -> { qty, priceUSD, handlingUSD }
+};
+
+const STORE_KEY = "trade-quote-tool-v1";
+
+/* ---------------- 工具函数 ---------------- */
+const $  = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => Array.prototype.slice.call(r.querySelectorAll(s));
+const num = v => { const x = parseFloat(v); return isFinite(x) ? x : 0; };
+const money = (x, d=2) => isFinite(x) ? x.toFixed(d) : "—";
+const pct   = x => isFinite(x) ? (x*100).toFixed(1) + "%" : "—";
+const clone = o => JSON.parse(JSON.stringify(o, (k,v)=> v===Infinity? "__INF__": v),
+                              (k,v)=> v==="__INF__"? Infinity : v);
+let seq = 0;
+const uid = p => (p||"id") + "_" + Date.now() + "_" + (seq++);
+
+/* ---------------- 状态 ---------------- */
+let state = loadState();
+
+function mergeDefaults(saved){
+  const s = clone(DEFAULTS);
+  if(!saved) return s;
+  s.settings = Object.assign(s.settings, saved.settings || {});
+  if(Array.isArray(saved.products) && saved.products.length) s.products = saved.products;
+  if(Array.isArray(saved.channels) && saved.channels.length) s.channels = saved.channels;
+  if(Array.isArray(saved.marginRules)) s.marginRules = saved.marginRules;
+  s.order = saved.order || {};
+  return s;
+}
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    return mergeDefaults(raw ? JSON.parse(raw) : null);
+  }catch(e){ return mergeDefaults(null); }
+}
+function saveState(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
+}
+function orderOf(pid){
+  if(!state.order[pid]) state.order[pid] = { qty:0, priceUSD:0, handlingUSD:0 };
+  return state.order[pid];
+}
+function normalize(){
+  if(!state.channels.length) state.channels = clone(DEFAULTS.channels);
+  if(!state.channels.find(c=>c.id===state.settings.channelId))
+    state.settings.channelId = state.channels[0].id;
+  state.products.forEach(p=> orderOf(p.id));
+}
+
+/* ---------------- 核心计算 ---------------- */
+function matchTier(tiers, w){
+  if(!tiers || !tiers.length) return null;
+  const sorted = tiers.slice().sort((a,b)=>a.min-b.min);
+  for(const t of sorted){ if(w >= t.min && w <= t.max) return { tier:t, exact:true, note:"" }; }
+  if(w < sorted[0].min)
+    return { tier:sorted[0], exact:false, note:"低于最小重量区间，按最低档计费" };
+  const last = sorted[sorted.length-1];
+  return { tier:last, exact:false, note:"高于最大重量区间，按最高档费率估算" };
+}
+function lookupMargin(type, category, totalW){
+  const cands = state.marginRules.filter(r =>
+    r.customerType === type &&
+    (r.category === category || r.category === "*") &&
+    totalW >= (r.minW||0) && totalW <= (isFinite(r.maxW)? r.maxW : Infinity));
+  cands.sort((a,b)=>{
+    const spec = (a.category===category?0:1) - (b.category===category?0:1);
+    if(spec) return spec;
+    const aw = (isFinite(a.maxW)?a.maxW:1e9) - (a.minW||0);
+    const bw = (isFinite(b.maxW)?b.maxW:1e9) - (b.minW||0);
+    return aw - bw;
+  });
+  return cands.length ? cands[0].margin/100 : null;
+}
+function computeAll(){
+  const rate = num(state.settings.exchangeRate) || 7.2;
+  const type = state.settings.customerType;
+  const ch = state.channels.find(c=>c.id===state.settings.channelId) || state.channels[0];
+
+  let totalWeight = 0;
+  const activePids = [];
+  state.products.forEach(p=>{
+    const o = orderOf(p.id);
+    if(num(o.qty) > 0){ totalWeight += num(p.weightKg) * num(o.qty); activePids.push(p.id); }
+  });
+
+  const tierInfo = ch ? matchTier(ch.tiers, totalWeight) : null;
+  const shippingRMB = (totalWeight>0 && tierInfo)
+    ? totalWeight * num(tierInfo.tier.rate) + num(tierInfo.tier.reg) : 0;
+  const shippingUSD = shippingRMB / rate;
+
+  const lines = [];
+  const tot = { items:0, revenue:0, cost:0, ship:0, handle:0, profit:0 };
+  state.products.forEach(p=>{
+    const o = orderOf(p.id);
+    const qty = num(o.qty);
+    const w = num(p.weightKg);
+    const price = num(o.priceUSD);
+    const handling = num(o.handlingUSD);
+    const costUnit = num(p.costRMB)/rate;
+    const shipUnit = (totalWeight>0) ? shippingUSD * (w/totalWeight) : 0;
+    const isActive = qty > 0;
+    const profitUnit = price - costUnit - shipUnit - handling;
+    const margin = price > 0 ? profitUnit/price : NaN;
+    const target = isActive ? lookupMargin(type, p.name, totalWeight) : null;
+    const line = { pid:p.id, name:p.name, weight:w, qty, price, handling,
+      lineWeight: isActive ? w*qty : 0, costUnit, shipUnit, profitUnit, margin, target,
+      revenue: price*qty, cost: costUnit*qty, ship: shipUnit*qty,
+      handle: handling*qty, profit: profitUnit*qty };
+    if(isActive){
+      tot.items += qty; tot.revenue += line.revenue; tot.cost += line.cost;
+      tot.ship += line.ship; tot.handle += line.handle; tot.profit += line.profit;
+    }
+    lines.push(line);
+  });
+  const overall = tot.revenue > 0 ? tot.profit/tot.revenue : NaN;
+  return { rate, type, ch, totalWeight, tierInfo, shippingRMB, shippingUSD, lines, tot, overall };
+}
+
+/* ---------------- 渲染：明细表 ---------------- */
+function renderOrderTable(){
+  const tb = $("#orderBody");
+  tb.innerHTML = "";
+  state.products.forEach(p=>{
+    const o = orderOf(p.id);
+    const tr = document.createElement("tr");
+    tr.dataset.pid = p.id;
+    tr.innerHTML =
+      `<td data-f="name">${escapeHtml(p.name)}</td>` +
+      `<td data-f="weight">${money(num(p.weightKg),3)}</td>` +
+      `<td><input class="small in-qty" type="number" min="0" step="1" value="${o.qty||0}"></td>` +
+      `<td data-f="lw">—</td>` +
+      `<td data-f="costrmb">${money(num(p.costRMB))}</td>` +
+      `<td data-f="costusd">—</td>` +
+      `<td><input class="in-price" type="number" min="0" step="0.01" value="${o.priceUSD||0}"></td>` +
+      `<td data-f="ship">—</td>` +
+      `<td><input class="small in-handle" type="number" min="0" step="0.01" value="${o.handlingUSD||0}"></td>` +
+      `<td data-f="profit">—</td>` +
+      `<td data-f="margin">—</td>` +
+      `<td data-f="target">—</td>` +
+      `<td data-f="status">—</td>`;
+    tb.appendChild(tr);
+  });
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
+/* ---------------- 渲染：刷新计算单元格 ---------------- */
+function recalc(){
+  const r = computeAll();
+  const body = $("#orderBody");
+
+  $$("tr", body).forEach(tr=>{
+    const pid = tr.dataset.pid;
+    const line = r.lines.find(l=>l.pid===pid);
+    const active = line.qty > 0;
+    tr.classList.toggle("rowzero", !active);
+    setCell(tr,"lw",     active? money(line.lineWeight,3) : "0.000");
+    setCell(tr,"costusd",money(line.costUnit));
+    setCell(tr,"ship",   active? money(line.shipUnit) : "0.00");
+    setCell(tr,"profit","");
+    setCell(tr,"margin","");
+    setCell(tr,"target","");
+    setCell(tr,"status","");
+    colorProfit(tr, line, active);
+  });
+
+  // 运费命中信息
+  const info = $("#shipInfo");
+  if(r.totalWeight <= 0){
+    info.className = "foot muted";
+    info.textContent = "未输入数量：请输入至少一个品类的数量以计算运费。";
+  }else{
+    const t = r.tierInfo.tier;
+    const bandTxt = (r.ch? "渠道「"+r.ch.name+"」" : "") +
+      `命中 ${t.min}~${t.max}kg 档：单价 ${t.rate} 元/kg + 挂号费 ${t.reg} 元/票`;
+    let txt = `整票总重量 ${r.totalWeight.toFixed(3)} kg → ${bandTxt} → 运费 ¥${money(r.shippingRMB)} ≈ $${money(r.shippingUSD)}`;
+    info.className = r.tierInfo.exact ? "foot" : "foot note warn";
+    if(!r.tierInfo.exact) txt += "（" + r.tierInfo.note + "）";
+    info.textContent = txt;
+  }
+
+  // 汇总
+  const tot = r.tot;
+  $("#totals").innerHTML =
+    stat("总件数", tot.items + " 件") +
+    stat("总重量", r.totalWeight.toFixed(3) + " <small>kg</small>") +
+    stat("总运费", "$" + money(r.shippingUSD) + " <small>¥" + money(r.shippingRMB) + "</small>") +
+    stat("总成本", "$" + money(tot.cost)) +
+    stat("总收入", "$" + money(tot.revenue)) +
+    stat("总利润", "$" + money(tot.profit)) +
+    stat2("整体利润率", pct(r.overall), r.overall >= 0 ? "ok" : "bad");
+  const tn = $("#totalNote");
+  if(tot.items === 0){ tn.textContent = ""; }
+  else {
+    const missed = r.lines.filter(l=>l.qty>0 && l.target!=null && l.margin < l.target).length;
+    tn.textContent = missed ? ("有 " + missed + " 个品类未达到目标利润率，请调整售价或确认成本。")
+                            : "所有品类均达到目标利润率。";
+  }
+}
+function setCell(tr, f, val){ const c = tr.querySelector('[data-f="'+f+'"]'); if(c) c.textContent = val; }
+function colorProfit(tr, line, active){
+  const profit = tr.querySelector('[data-f="profit"]');
+  const margin = tr.querySelector('[data-f="margin"]');
+  const target = tr.querySelector('[data-f="target"]');
+  const status = tr.querySelector('[data-f="status"]');
+  if(!active){
+    profit.textContent="-"; margin.textContent="—"; target.textContent="—";
+    status.innerHTML = '<span class="pill gray">未选</span>';
+    profit.className=""; margin.className=""; return;
+  }
+  profit.textContent = "$" + money(line.profitUnit);
+  profit.className = line.profitUnit < 0 ? "status-bad" : "";
+  margin.textContent = pct(line.margin);
+  target.textContent = line.target!=null ? pct(line.target) : "—";
+  if(line.target==null){
+    margin.className=""; status.innerHTML='<span class="pill gray">无规则</span>';
+  }else if(isFinite(line.margin) && line.margin >= line.target){
+    margin.className="status-ok"; status.innerHTML='<span class="pill ok">达标</span>';
+  }else{
+    margin.className="status-bad"; status.innerHTML='<span class="pill bad">未达标</span>';
+  }
+}
+function stat(k,v){ return `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`; }
+function stat2(k,v,cls){ return `<div class="stat"><div class="k">${k}</div><div class="v ${cls==='ok'?'status-ok':(cls==='bad'?'status-bad':'')}">${v}</div></div>`; }
+
+/* ---------------- 渲染：配置 ---------------- */
+function renderProductsConfig(){
+  const el = $("#panel-products");
+  el.innerHTML =
+    `<div class="tablewrap"><table><thead><tr>
+      <th>品类名称</th><th>单件重量(kg)</th><th>拿货价(¥/件)</th><th class="no-print"></th>
+    </tr></thead><tbody id="prodBody"></tbody></table></div>
+    <p class="note"><button class="btn ghost no-print" id="addProduct">+ 新增品类</button>　改动后自动生效。</p>`;
+  const tb = $("#prodBody");
+  state.products.forEach((p,idx)=>{
+    const tr = document.createElement("tr");
+    tr.innerHTML =
+      `<td><input class="pf-name" type="text" value="${escapeHtml(p.name)}" style="width:110px;text-align:left"></td>` +
+      `<td><input class="pf-weight" type="number" min="0" step="0.01" value="${p.weightKg}"></td>` +
+      `<td><input class="pf-cost" type="number" min="0" step="0.01" value="${p.costRMB}"></td>` +
+      `<td class="no-print"><button class="btn gray del-prod" data-idx="${idx}">删除</button></td>`;
+    tb.appendChild(tr);
+  });
+  $("#addProduct").onclick = ()=>{
+    state.products.push({ id:uid("p"), name:"新品类", weightKg:0.3, costRMB:0 });
+    orderOf(state.products[state.products.length-1].id);
+    saveState(); renderAll();
+  };
+  $$(".del-prod", tb).forEach(b=> b.onclick = ()=>{
+    const i = +b.dataset.idx;
+    const p = state.products[i];
+    if(p) delete state.order[p.id];
+    state.products.splice(i,1);
+    saveState(); renderAll();
+  });
+  $$(".pf-name", tb).forEach((inp,i)=> inp.onchange = ()=>{ state.products[i].name = inp.value.trim()||"未命名"; saveState(); renderAll(); });
+  $$(".pf-weight", tb).forEach((inp,i)=> inp.onchange = ()=>{ state.products[i].weightKg = num(inp.value); saveState(); renderAll(); });
+  $$(".pf-cost", tb).forEach((inp,i)=> inp.onchange = ()=>{ state.products[i].costRMB = num(inp.value); saveState(); renderAll(); });
+}
+
+function renderChannelsConfig(){
+  const el = $("#panel-channels");
+  el.innerHTML = `<div id="chanList"></div>
+    <p class="note"><button class="btn ghost" id="addChannel">+ 新增渠道</button>
+    　一个渠道 = 国家/物流方案；分档按“总重量(kg)”命中，计费公式 = 总重量×单价 + 挂号费。</p>`;
+  const list = $("#chanList");
+  state.channels.forEach((c,ci)=>{
+    const div = document.createElement("div");
+    div.className = "chan";
+    div.innerHTML =
+      `<div class="row">
+        <div class="field"><label>渠道名称</label><input class="cf-name" type="text" value="${escapeHtml(c.name)}" style="width:150px"></div>
+        <div class="field"><label>货物类型</label><input class="cf-type" type="text" value="${escapeHtml(c.productType||'')}" style="width:120px"></div>
+        <button class="btn gray del-chan" data-ci="${ci}">删除渠道</button>
+      </div>
+      <div class="tablewrap"><table><thead><tr>
+        <th>最小重量kg</th><th>最大重量kg</th><th>单价¥/kg</th><th>挂号费¥/票</th><th class="no-print"></th>
+      </tr></thead><tbody class="tierBody"></tbody></table></div>
+      <p class="note no-print"><button class="btn ghost add-tier" data-ci="${ci}">+ 新增分档</button></p>`;
+    list.appendChild(div);
+    const tb = div.querySelector(".tierBody");
+    (c.tiers||[]).forEach((t,ti)=>{
+      const tr = document.createElement("tr");
+      tr.innerHTML =
+        `<td><input class="tf-min" type="number" step="0.001" value="${t.min}"></td>` +
+        `<td><input class="tf-max" type="number" step="0.001" value="${isFinite(t.max)?t.max:''}" placeholder="∞"></td>` +
+        `<td><input class="tf-rate" type="number" step="1" value="${t.rate}"></td>` +
+        `<td><input class="tf-reg" type="number" step="0.01" value="${t.reg}"></td>` +
+        `<td class="no-print"><button class="btn gray del-tier" data-ci="${ci}" data-ti="${ti}">删</button></td>`;
+      tb.appendChild(tr);
+    });
+    div.querySelector(".cf-name").onchange = e=>{ c.name = e.target.value.trim()||"渠道"; saveState(); };
+    div.querySelector(".cf-type").onchange = e=>{ c.productType = e.target.value.trim(); saveState(); };
+    div.querySelector(".del-chan").onclick = ()=>{ state.channels.splice(ci,1); normalize(); saveState(); renderAll(); };
+    div.querySelector(".add-tier").onclick = ()=>{ c.tiers.push({min:0,max:1,rate:113,reg:25}); saveState(); renderAll(); };
+    $$(".del-tier", tb).forEach(b=> b.onclick = ()=>{ c.tiers.splice(+b.dataset.ti,1); saveState(); renderAll(); });
+    $$(".tf-min", tb).forEach((inp,ti)=> inp.onchange=()=>{ const t = c.tiers[ti]; t.min=num(inp.value); saveState(); recalc(); });
+    $$(".tf-max", tb).forEach((inp,ti)=> inp.onchange=()=>{ const v=inp.value.trim(); c.tiers[ti].max = v===""? Infinity : num(v); saveState(); recalc(); });
+    $$(".tf-rate", tb).forEach((inp,ti)=> inp.onchange=()=>{ c.tiers[ti].rate=num(inp.value); saveState(); recalc(); });
+    $$(".tf-reg", tb).forEach((inp,ti)=> inp.onchange=()=>{ c.tiers[ti].reg=num(inp.value); saveState(); recalc(); });
+  });
+  $("#addChannel").onclick = ()=>{
+    state.channels.push({ id:uid("c"), name:"新渠道", productType:"", tiers:[{min:0,max:1,rate:0,reg:0}] });
+    saveState(); renderAll();
+  };
+}
+
+function renderMarginsConfig(){
+  const el = $("#panel-margins");
+  const cats = [{v:"*",t:"（全部品类）"}].concat(state.products.map(p=>({v:p.name,t:p.name})));
+  el.innerHTML = `<div class="tablewrap"><table><thead><tr>
+      <th>客户类型</th><th>适用品类</th><th>最小重量kg</th><th>最大重量kg</th><th>目标利润率%</th><th class="no-print"></th>
+    </tr></thead><tbody id="marginBody"></tbody></table></div>
+    <p class="note"><button class="btn ghost no-print" id="addMargin">+ 新增规则</button>
+    　重量区间按“整票总重量”匹配；品类优先于“全部品类”，重量段越窄越优先。最大重量留空 = 无上限。</p>`;
+  const tb = $("#marginBody");
+  state.marginRules.forEach((m,mi)=>{
+    const opts = ["retail","wholesale"].map(t=>
+      `<option value="${t}" ${m.customerType===t?"selected":""}>${t==="retail"?"散户":"批发"}</option>`).join("");
+    const catOpts = cats.map(c=>
+      `<option value="${c.v}" ${m.category===c.v?"selected":""}>${c.t}</option>`).join("");
+    const tr = document.createElement("tr");
+    tr.innerHTML =
+      `<td><select class="mf-type">${opts}</select></td>` +
+      `<td><select class="mf-cat">${catOpts}</select></td>` +
+      `<td><input class="mf-min small" type="number" step="0.001" value="${m.minW||0}"></td>` +
+      `<td><input class="mf-max small" type="number" step="0.001" value="${isFinite(m.maxW)?m.maxW:''}" placeholder="∞"></td>` +
+      `<td><input class="mf-margin small" type="number" step="1" value="${m.margin}"></td>` +
+      `<td class="no-print"><button class="btn gray del-margin" data-mi="${mi}">删</button></td>`;
+    tb.appendChild(tr);
+  });
+  $$(".mf-type", tb).forEach((s,i)=> s.onchange=()=>{ state.marginRules[i].customerType=s.value; saveState(); recalc(); });
+  $$(".mf-cat", tb).forEach((s,i)=> s.onchange=()=>{ state.marginRules[i].category=s.value; saveState(); recalc(); });
+  $$(".mf-min", tb).forEach((s,i)=> s.onchange=()=>{ state.marginRules[i].minW=num(s.value); saveState(); recalc(); });
+  $$(".mf-max", tb).forEach((s,i)=> s.onchange=()=>{ const v=s.value.trim(); state.marginRules[i].maxW = v===""?Infinity:num(v); saveState(); recalc(); });
+  $$(".mf-margin", tb).forEach((s,i)=> s.onchange=()=>{ state.marginRules[i].margin=num(s.value); saveState(); recalc(); });
+  $$(".del-margin", tb).forEach(b=> b.onclick=()=>{ state.marginRules.splice(+b.dataset.mi,1); saveState(); renderAll(); });
+  $("#addMargin").onclick = ()=>{
+    state.marginRules.push({ customerType:"retail", category:"*", minW:0, maxW:Infinity, margin:40 });
+    saveState(); renderAll();
+  };
+}
+
+/* ---------------- 全局渲染 ---------------- */
+function renderControls(){
+  const cs = $("#customerType");
+  cs.value = state.settings.customerType;
+  const ch = $("#channelSel");
+  ch.innerHTML = state.channels.map(c=>`<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("");
+  ch.value = state.settings.channelId;
+  $("#exchangeRate").value = state.settings.exchangeRate;
+}
+function renderAll(){
+  normalize();
+  renderControls();
+  renderOrderTable();
+  renderProductsConfig();
+  renderChannelsConfig();
+  renderMarginsConfig();
+  recalc();
+}
+
+/* ---------------- 交互 ---------------- */
+function bindStatic(){
+  $("#customerType").onchange = e=>{ state.settings.customerType = e.target.value; saveState(); recalc(); };
+  $("#channelSel").onchange  = e=>{ state.settings.channelId = e.target.value; saveState(); recalc(); };
+  $("#exchangeRate").oninput = e=>{ state.settings.exchangeRate = num(e.target.value); saveState(); recalc(); };
+
+  $("#orderBody").addEventListener("input", e=>{
+    const inp = e.target;
+    const tr = inp.closest("tr"); if(!tr) return;
+    const pid = tr.dataset.pid;
+    if(inp.classList.contains("in-qty"))    { orderOf(pid).qty = num(inp.value); }
+    if(inp.classList.contains("in-price"))  { orderOf(pid).priceUSD = num(inp.value); }
+    if(inp.classList.contains("in-handle")) { orderOf(pid).handlingUSD = num(inp.value); }
+    saveState();
+    recalc();
+  });
+
+  $("#btnClear").onclick = ()=>{
+    Object.keys(state.order).forEach(k=> state.order[k] = { qty:0, priceUSD:0, handlingUSD:0 });
+    saveState(); renderOrderTable(); recalc();
+  };
+
+  $("#btnReverse").onclick = ()=>{
+    const r = computeAll();
+    if(r.totalWeight <= 0){ alert("请先输入至少一个品类的数量。"); return; }
+    let wrote = 0;
+    r.lines.forEach(l=>{
+      if(l.qty <= 0) return;
+      if(l.target == null){ return; }
+      if(l.target >= 1){ alert("「"+l.name+"」目标利润率 ≥ 100%，无法反推售价，已跳过。" ); return; }
+      const price = (l.costUnit + l.shipUnit + l.handling) / (1 - l.target);
+      const v = Math.max(0, Math.round(price*100)/100);
+      orderOf(l.pid).priceUSD = v;
+      const inp = $('#orderBody tr[data-pid="'+l.pid+'"] .in-price');
+      if(inp) inp.value = v;
+      wrote++;
+    });
+    saveState(); recalc();
+    if(wrote) $("#detailHint").textContent = "已按目标利润率生成售价（" + wrote + " 个品类）";
+  };
+
+  $("#btnPrint").onclick = ()=> window.print();
+
+  $("#btnExport").onclick = ()=>{
+    const blob = new Blob([JSON.stringify(state,null,2)], {type:"application/json"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "报价工具配置_" + new Date().toISOString().slice(0,10) + ".json";
+    a.click(); URL.revokeObjectURL(a.href);
+  };
+  $("#btnImport").onclick = ()=> $("#fileInput").click();
+  $("#fileInput").onchange = e=>{
+    const f = e.target.files[0]; if(!f) return;
+    const rd = new FileReader();
+    rd.onload = ()=>{ try{
+      state = mergeDefaults(JSON.parse(rd.result));
+      normalize(); saveState(); renderAll();
+      alert("配置已导入。");
+    }catch(err){ alert("导入失败：文件格式不正确。"); } };
+    rd.readAsText(f);
+    e.target.value = "";
+  };
+  $("#btnReset").onclick = ()=>{
+    if(!confirm("恢复默认配置并清空当前输入？")) return;
+    localStorage.removeItem(STORE_KEY);
+    state = clone(DEFAULTS);
+    normalize(); saveState(); renderAll();
+  };
+
+  $$(".tab").forEach(t=> t.onclick = ()=>{
+    $$(".tab").forEach(x=> x.classList.toggle("active", x===t));
+    $$(".panel").forEach(p=> p.classList.toggle("active", p.id === "panel-"+t.dataset.tab));
+  });
+}
+
+/* ---------------- 启动 ---------------- */
+normalize();
+bindStatic();
+renderAll();
+</script>
+</body>
+</html>
