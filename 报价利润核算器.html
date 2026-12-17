@@ -170,10 +170,11 @@
   <section class="card no-print">
     <div class="body">
       <div class="chips">
+        <span class="chip">自营站：不计手续费</span>
+        <span class="chip">拿货价¥ 与 售价$ 在明细表输入</span>
         <span class="chip">分摊方式：品类重量占比</span>
         <span class="chip">运费=总重量×单价+挂号费</span>
         <span class="chip">目标毛利率匹配：客户类型+品类+整票重量段</span>
-        <span class="chip">售价为单件美元价</span>
       </div>
       <p class="note">说明：运费按整票总重量命中区间计算，再按各品类重量占比分摊到单件，用于逐品类利润率核算。规则（渠道/分档/挂号费/毛利率）均可修改并导出，随美区物流规则变动更新即可。数据保存在浏览器本机，点“导出配置”可备份或分发给其他业务员。</p>
     </div>
@@ -216,10 +217,10 @@ const DEFAULTS = {
     { customerType:"wholesale", category:"*",    minW:1, maxW:5,        margin:25 },
     { customerType:"wholesale", category:"*",    minW:5, maxW:Infinity, margin:20 }
   ],
-  order: {} // productId -> { qty, priceUSD, handlingUSD }
+  order: {} // productId -> { qty, priceUSD, costRMB }
 };
 
-const STORE_KEY = "trade-quote-tool-v1";
+const STORE_KEY = "trade-quote-tool-v2";
 
 /* ---------------- 工具函数 ---------------- */
 const $  = (s, r=document) => r.querySelector(s);
@@ -255,7 +256,7 @@ function saveState(){
   try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
 }
 function orderOf(pid){
-  if(!state.order[pid]) state.order[pid] = { qty:0, priceUSD:0, handlingUSD:0 };
+  if(!state.order[pid]) state.order[pid] = { qty:0, priceUSD:0, costRMB:0 };
   return state.order[pid];
 }
 function normalize(){
@@ -307,26 +308,24 @@ function computeAll(){
   const shippingUSD = shippingRMB / rate;
 
   const lines = [];
-  const tot = { items:0, revenue:0, cost:0, ship:0, handle:0, profit:0 };
+  const tot = { items:0, revenue:0, cost:0, ship:0, profit:0 };
   state.products.forEach(p=>{
     const o = orderOf(p.id);
     const qty = num(o.qty);
     const w = num(p.weightKg);
     const price = num(o.priceUSD);
-    const handling = num(o.handlingUSD);
-    const costUnit = num(p.costRMB)/rate;
+    const costUnit = num(o.costRMB)/rate;
     const shipUnit = (totalWeight>0) ? shippingUSD * (w/totalWeight) : 0;
     const isActive = qty > 0;
-    const profitUnit = price - costUnit - shipUnit - handling;
+    const profitUnit = price - costUnit - shipUnit;
     const margin = price > 0 ? profitUnit/price : NaN;
     const target = isActive ? lookupMargin(type, p.name, totalWeight) : null;
-    const line = { pid:p.id, name:p.name, weight:w, qty, price, handling,
+    const line = { pid:p.id, name:p.name, weight:w, qty, price,
       lineWeight: isActive ? w*qty : 0, costUnit, shipUnit, profitUnit, margin, target,
-      revenue: price*qty, cost: costUnit*qty, ship: shipUnit*qty,
-      handle: handling*qty, profit: profitUnit*qty };
+      revenue: price*qty, cost: costUnit*qty, ship: shipUnit*qty, profit: profitUnit*qty };
     if(isActive){
       tot.items += qty; tot.revenue += line.revenue; tot.cost += line.cost;
-      tot.ship += line.ship; tot.handle += line.handle; tot.profit += line.profit;
+      tot.ship += line.ship; tot.profit += line.profit;
     }
     lines.push(line);
   });
@@ -347,11 +346,10 @@ function renderOrderTable(){
       `<td data-f="weight">${money(num(p.weightKg),3)}</td>` +
       `<td><input class="small in-qty" type="number" min="0" step="1" value="${o.qty||0}"></td>` +
       `<td data-f="lw">—</td>` +
-      `<td data-f="costrmb">${money(num(p.costRMB))}</td>` +
+      `<td><input class="small in-cost" type="number" min="0" step="0.01" value="${o.costRMB||0}"></td>` +
       `<td data-f="costusd">—</td>` +
       `<td><input class="in-price" type="number" min="0" step="0.01" value="${o.priceUSD||0}"></td>` +
       `<td data-f="ship">—</td>` +
-      `<td><input class="small in-handle" type="number" min="0" step="0.01" value="${o.handlingUSD||0}"></td>` +
       `<td data-f="profit">—</td>` +
       `<td data-f="margin">—</td>` +
       `<td data-f="target">—</td>` +
@@ -447,7 +445,7 @@ function renderProductsConfig(){
   const el = $("#panel-products");
   el.innerHTML =
     `<div class="tablewrap"><table><thead><tr>
-      <th>品类名称</th><th>单件重量(kg)</th><th>拿货价(¥/件)</th><th class="no-print"></th>
+      <th>品类名称</th><th>单件重量(kg)</th><th class="no-print"></th>
     </tr></thead><tbody id="prodBody"></tbody></table></div>
     <p class="note"><button class="btn ghost no-print" id="addProduct">+ 新增品类</button>　改动后自动生效。</p>`;
   const tb = $("#prodBody");
@@ -456,12 +454,11 @@ function renderProductsConfig(){
     tr.innerHTML =
       `<td><input class="pf-name" type="text" value="${escapeHtml(p.name)}" style="width:110px;text-align:left"></td>` +
       `<td><input class="pf-weight" type="number" min="0" step="0.01" value="${p.weightKg}"></td>` +
-      `<td><input class="pf-cost" type="number" min="0" step="0.01" value="${p.costRMB}"></td>` +
       `<td class="no-print"><button class="btn gray del-prod" data-idx="${idx}">删除</button></td>`;
     tb.appendChild(tr);
   });
   $("#addProduct").onclick = ()=>{
-    state.products.push({ id:uid("p"), name:"新品类", weightKg:0.3, costRMB:0 });
+    state.products.push({ id:uid("p"), name:"新品类", weightKg:0.3 });
     orderOf(state.products[state.products.length-1].id);
     saveState(); renderAll();
   };
@@ -474,7 +471,6 @@ function renderProductsConfig(){
   });
   $$(".pf-name", tb).forEach((inp,i)=> inp.onchange = ()=>{ state.products[i].name = inp.value.trim()||"未命名"; saveState(); renderAll(); });
   $$(".pf-weight", tb).forEach((inp,i)=> inp.onchange = ()=>{ state.products[i].weightKg = num(inp.value); saveState(); renderAll(); });
-  $$(".pf-cost", tb).forEach((inp,i)=> inp.onchange = ()=>{ state.products[i].costRMB = num(inp.value); saveState(); renderAll(); });
 }
 
 function renderChannelsConfig(){
@@ -591,13 +587,13 @@ function bindStatic(){
     const pid = tr.dataset.pid;
     if(inp.classList.contains("in-qty"))    { orderOf(pid).qty = num(inp.value); }
     if(inp.classList.contains("in-price"))  { orderOf(pid).priceUSD = num(inp.value); }
-    if(inp.classList.contains("in-handle")) { orderOf(pid).handlingUSD = num(inp.value); }
+    if(inp.classList.contains("in-cost"))   { orderOf(pid).costRMB = num(inp.value); }
     saveState();
     recalc();
   });
 
   $("#btnClear").onclick = ()=>{
-    Object.keys(state.order).forEach(k=> state.order[k] = { qty:0, priceUSD:0, handlingUSD:0 });
+    Object.keys(state.order).forEach(k=> state.order[k] = { qty:0, priceUSD:0, costRMB:0 });
     saveState(); renderOrderTable(); recalc();
   };
 
@@ -609,7 +605,7 @@ function bindStatic(){
       if(l.qty <= 0) return;
       if(l.target == null){ return; }
       if(l.target >= 1){ alert("「"+l.name+"」目标利润率 ≥ 100%，无法反推售价，已跳过。" ); return; }
-      const price = (l.costUnit + l.shipUnit + l.handling) / (1 - l.target);
+      const price = (l.costUnit + l.shipUnit) / (1 - l.target);
       const v = Math.max(0, Math.round(price*100)/100);
       orderOf(l.pid).priceUSD = v;
       const inp = $('#orderBody tr[data-pid="'+l.pid+'"] .in-price');
